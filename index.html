@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>С Днём Рождения, Бро!</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+        body, html {
+            height: 100%;
+            overflow: hidden;
+            background: linear-gradient(135deg, #ffffff 0%, #d4e8ff 40%, #7ab8ff 100%);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .screen {
+            position: absolute; inset: 0;
+            display: flex; justify-content: center; align-items: center; flex-direction: column;
+            transition: opacity 0.8s ease, visibility 0.8s;
+        }
+
+        /* ВИКТОРИНА */
+        #quiz-screen { opacity: 1; visibility: visible; z-index: 4; }
+        #quiz-screen.hidden { opacity: 0; visibility: hidden; z-index: 1; }
+
+        .quiz-box {
+            text-align: center; background: rgba(255, 255, 255, 0.78);
+            border-radius: 30px; border: 2px solid #ffffff; backdrop-filter: blur(12px);
+            box-shadow: 0 20px 50px rgba(0, 90, 200, 0.25);
+            max-width: 90%; width: 650px; padding: 30px;
+            animation: fadeIn 1.2s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        .quiz-box h2 { color: #0052b4; font-size: 2rem; margin-bottom: 10px; }
+        .quiz-sub { color: #3a6ea5; font-size: 1rem; margin-bottom: 20px; }
+        .quiz-question { color: #1a4b8c; font-size: 1.3rem; margin-bottom: 20px; font-weight: bold; }
+
+        .quiz-options { display: flex; flex-direction: column; gap: 12px; }
+        .quiz-option {
+            padding: 14px; border-radius: 15px; border: 2px solid #7ab8ff;
+            background: rgba(255, 255, 255, 0.9); color: #004080;
+            font-size: 1.05rem; cursor: pointer; transition: all 0.2s;
+        }
+        .quiz-option:hover { background: #e6f2ff; transform: scale(1.02); }
+        .quiz-option.correct { background: #b3ffcc; border-color: #00aa55; color: #006633; }
+        .quiz-option.wrong { background: #ffcccc; border-color: #cc0033; color: #990022; }
+
+        .quiz-feedback { margin-top: 15px; font-weight: bold; min-height: 24px; }
+        .quiz-feedback.good { color: #008844; }
+        .quiz-feedback.bad { color: #cc0033; }
+
+        /* ПОЗДРАВЛЕНИЕ */
+        #greeting-screen { opacity: 0; visibility: hidden; z-index: 1; }
+        #greeting-screen.active { opacity: 1; visibility: visible; z-index: 4; }
+
+        .greeting-content {
+            text-align: center; padding: 30px; background: rgba(255, 255, 255, 0.78);
+            border-radius: 30px; border: 2px solid #ffffff; backdrop-filter: blur(12px);
+            box-shadow: 0 20px 50px rgba(0, 90, 200, 0.25);
+            max-width: 90%; width: 650px;
+            animation: fadeIn 1.2s ease;
+        }
+        .greeting-content h2 { color: #0052b4; font-size: 2.2rem; margin-bottom: 10px; }
+        .greeting-content p { color: #1a4b8c; font-size: 1.1rem; line-height: 1.6; margin-bottom: 12px; }
+
+        .fireworks-btn {
+            margin-top: 20px; padding: 14px 30px; width: auto;
+            border-radius: 15px; border: none;
+            background: linear-gradient(45deg, #0066cc, #4da6ff, #99ccff);
+            color: white; font-size: 1.1rem; font-weight: bold; cursor: pointer;
+            box-shadow: 0 6px 20px rgba(0, 102, 204, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .fireworks-btn:hover { transform: scale(1.03); box-shadow: 0 10px 25px rgba(0, 102, 204, 0.6); }
+        .fireworks-btn:active { transform: scale(0.97); }
+
+        .spark {
+            position: fixed; bottom: -40px; font-size: 22px; z-index: 5;
+            animation: floatUp 6s linear infinite; opacity: 0.85; pointer-events: none;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(0deg); opacity: 0.8; }
+            100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
+        }
+
+        canvas { position: fixed; inset: 0; pointer-events: none; z-index: 6; }
+    </style>
+</head>
+<body>
+
+    <canvas id="fireworksCanvas"></canvas>
+
+    <!-- ЭКРАН 1: ПРОСТЫЕ ПРИМЕРЫ -->
+    <div id="quiz-screen" class="screen">
+        <div class="quiz-box">
+            <h2>🎂 С Днюхой, Бро! 🎂</h2>
+            <div class="quiz-sub">Пара лёгких примеров — и сразу к поздравлению!</div>
+            <div id="quiz-content"></div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 2: ПОЗДРАВЛЕНИЕ -->
+    <div id="greeting-screen" class="screen">
+        <div class="greeting-content">
+            <h2>🎉 С Днём Рождения, лучший друг! 🎉</h2>
+            <p>С днюхой, бро! Сегодня твой день, и я хочу сказать, что ты реально лучший.</p>
+            <p>Мы дружим уже больше 3 лет — и за это время у нас самый большой огонёк, который только можно представить. Это не просто цифра, это наша история.</p>
+            <p>Спасибо, что ты всегда рядом: поддержишь, посмеёшься, прикроешь. С тобой любой день становится ярче.</p>
+            <p>Желаю тебе всего самого крутого: чтобы мечты сбывались, чтобы здоровье было крепким, а удача шла по пятам. Пусть этот год будет таким же огненным, как наш огонёк! 💙🔥</p>
+            <button class="fireworks-btn" onclick="launchFireworks()">🎆 Запустить салют</button>
+        </div>
+    </div>
+
+    <script>
+        let sparksInterval;
+
+        // === ТОЛЬКО ЛЁГКИЕ ПРИМЕРЫ НА УМНОЖЕНИЕ ===
+        const questions = [
+            {
+                question: 'Сколько будет 2 × 3?',
+                options: ['5', '6', '8', '4'],
+                correct: 1
+            },
+            {
+                question: 'Сколько будет 4 × 5?',
+                options: ['15', '20', '25', '18'],
+                correct: 1
+            },
+            {
+                question: 'Сколько будет 3 × 7?',
+                options: ['21', '24', '18', '27'],
+                correct: 0
+            },
+            {
+                question: 'Сколько будет 6 × 2?',
+                options: ['10', '12', '14', '8'],
+                correct: 1
+            }
+        ];
+
+        let currentQuestion = 0;
+        let answered = false;
+
+        function renderQuestion() {
+            answered = false;
+            const q = questions[currentQuestion];
+            const container = document.getElementById('quiz-content');
+            container.innerHTML = `
+                <div class="quiz-question">${q.question}</div>
+                <div class="quiz-options">
+                    ${q.options.map((opt, i) => `<button class="quiz-option" onclick="answerQuiz(${i})">${opt}</button>`).join('')}
+                </div>
+                <div class="quiz-feedback" id="quiz-feedback"></div>
+            `;
+        }
+
+        function answerQuiz(index) {
+            if (answered) return;
+            answered = true;
+
+            const q = questions[currentQuestion];
+            const options = document.querySelectorAll('.quiz-option');
+            const feedback = document.getElementById('quiz-feedback');
+
+            options.forEach((btn, i) => {
+                if (i === q.correct) btn.classList.add('correct');
+                else if (i === index) btn.classList.add('wrong');
+                btn.style.pointerEvents = 'none';
+            });
+
+            if (index === q.correct) {
+                feedback.textContent = 'Красава, правильно! 🎯';
+                feedback.className = 'quiz-feedback good';
+            } else {
+                feedback.textContent = 'Мимо 😅 Правильный ответ зелёным.';
+                feedback.className = 'quiz-feedback bad';
+            }
+
+            setTimeout(() => {
+                currentQuestion++;
+                if (currentQuestion < questions.length) {
+                    renderQuestion();
+                } else {
+                    showGreeting();
+                }
+            }, 1500);
+        }
+
+        // === ПОКАЗ ПОЗДРАВЛЕНИЯ ===
+        function showGreeting() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('greeting-screen').classList.add('active');
+            startSparks();
+        }
+
+        // === СЕРДЕЧКИ-ИСКРЫ ===
+        function startSparks() {
+            if (sparksInterval) return;
+            sparksInterval = setInterval(() => {
+                const spark = document.createElement('div');
+                spark.classList.add('spark');
+                spark.innerHTML = ['❤️', '💙', '🔥', '✨', '💫'][Math.floor(Math.random() * 5)];
+                spark.style.left = Math.random() * 100 + 'vw';
+                spark.style.fontSize = (16 + Math.random() * 26) + 'px';
+                spark.style.animationDuration = (4 + Math.random() * 4) + 's';
+                document.body.appendChild(spark);
+                setTimeout(() => spark.remove(), 8000);
+            }, 280);
+        }
+
+        // === САЛЮТ ===
+        const canvas = document.getElementById('fireworksCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let animationId;
+
+        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x; this.y = y;
+                this.vx = (Math.random() - 0.5) * 8;
+                this.vy = (Math.random() - 0.5) * 8;
+                this.alpha = 1; this.color = color;
+                this.size = Math.random() * 3 + 1;
+                this.decay = Math.random() * 0.015 + 0.01;
+            }
+            update() {
+                this.x += this.vx; this.y += this.vy;
+                this.vy += 0.05;
+                this.alpha -= this.decay;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = Math.max(this.alpha, 0);
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function createExplosion(x, y) {
+            const colors = ['#ff4d6d', '#4da6ff', '#ffd166', '#06d6a0', '#ffffff', '#c77dff'];
+            for (let i = 0; i < 80; i++) {
+                particles.push(new Particle(x, y, colors[Math.floor(Math.random() * colors.length)]));
+            }
+        }
+
+        function animateFireworks() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach((p, index) => {
+                p.update(); p.draw();
+                if (p.alpha <= 0) particles.splice(index, 1);
+            });
+            animationId = requestAnimationFrame(animateFireworks);
+        }
+
+        function launchFireworks() {
+            if (!animationId) animateFireworks();
+            let count = 0;
+            const interval = setInterval(() => {
+                const x = Math.random() * canvas.width;
+                const y = Math.random() * canvas.height * 0.6 + 50;
+                createExplosion(x, y);
+                count++;
+                if (count >= 8) clearInterval(interval);
+            }, 250);
+        }
+
+        // Запуск сразу при загрузке
+        renderQuestion();
+    </script>
+</body>
+</html>
